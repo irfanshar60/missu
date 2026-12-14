@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Miss Saima</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body, html {
+            width: 100%;
+            height: 100%;
+            background-color: #050508;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+            color: #fff;
+        }
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        /* Top-right toggle button for form */
+        #toggle-form-btn {
+            position: fixed;
+            top: 14px;
+            right: 14px;
+            z-index: 25;
+            padding: 9px 16px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #fff;
+            background: rgba(25, 25, 35, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            border-radius: 999px;
+            backdrop-filter: blur(10px);
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+        }
+        #toggle-form-btn:hover {
+            background: rgba(45, 45, 60, 0.95);
+            transform: scale(1.03);
+        }
+
+        /* Customization Drawer / Form */
+        #custom-panel {
+            position: fixed;
+            top: 58px;
+            right: 14px;
+            width: min(360px, calc(100vw - 28px));
+            max-height: calc(100vh - 76px);
+            overflow-y: auto;
+            z-index: 24;
+            background: rgba(16, 16, 24, 0.92);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 16px;
+            padding: 16px;
+            backdrop-filter: blur(14px);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+            display: none;
+        }
+        #custom-panel.open {
+            display: block;
+        }
+        #custom-panel h3 {
+            font-size: 1rem;
+            margin-bottom: 12px;
+            letter-spacing: 0.3px;
+        }
+        .form-group {
+            margin-bottom: 12px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 0.8rem;
+            color: #c7c7d6;
+            margin-bottom: 5px;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        textarea, select, input[type="text"] {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 10px;
+            color: #fff;
+            padding: 9px 11px;
+            font-size: 0.88rem;
+            font-family: inherit;
+            outline: none;
+        }
+        textarea {
+            min-height: 92px;
+            resize: vertical;
+            line-height: 1.4;
+        }
+        select option {
+            background: #14141f;
+            color: #fff;
+        }
+        #apply-btn {
+            width: 100%;
+            padding: 10px 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: #fff;
+            background: linear-gradient(135deg, #ff2a5f, #c9002b);
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.15s;
+        }
+        #apply-btn:hover {
+            opacity: 0.94;
+            transform: translateY(-1px);
+        }
+
+        /* Start overlay for mobile/browser tap */
+        #start-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.84);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 15;
+            text-align: center;
+            padding: 20px;
+            transition: opacity 0.4s ease;
+        }
+        #start-btn {
+            padding: 14px 32px;
+            font-size: 1.08rem;
+            font-weight: 600;
+            color: #fff;
+            background: linear-gradient(135deg, #ff2a5f, #d90429);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 0 25px rgba(255, 42, 95, 0.55);
+        }
+        .hint {
+            margin-top: 10px;
+            font-size: 0.84rem;
+            color: #b5b5c7;
+        }
+    </style>
+</head>
+<body>
+
+    <button id="toggle-form-btn">Customize</button>
+
+    <div id="custom-panel">
+        <h3>Customize Animation</h3>
+
+        <div class="form-group">
+            <label for="lines-input">Messages (one line per floating shape)</label>
+            <textarea id="lines-input">Miss Saima</textarea>
+        </div>
+
+        <div class="form-row form-group">
+            <div>
+                <label for="shape-select">Shape</label>
+                <select id="shape-select">
+                    <option value="heart" selected>Heart</option>
+                    <option value="bear">Bear (Bhalo)</option>
+                    <option value="star">Star</option>
+                    <option value="circle">Bubble Circle</option>
+                    <option value="emoji">Custom Emoji</option>
+                </select>
+            </div>
+            <div>
+                <label for="theme-select">Color Style</label>
+                <select id="theme-select">
+                    <option value="crimson" selected>Crimson Glow</option>
+                    <option value="neon">Neon Pink</option>
+                    <option value="gold">Golden Night</option>
+                    <option value="ocean">Ocean Blue</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-row form-group">
+            <div id="emoji-box" style="display:none;">
+                <label for="emoji-input">Emoji</label>
+                <input type="text" id="emoji-input" value="🧸" maxlength="4">
+            </div>
+            <div>
+                <label for="font-select">Text Style</label>
+                <select id="font-select">
+                    <option value="'Segoe UI', sans-serif" selected>Clean Sans</option>
+                    <option value="Georgia, serif">Classic Serif</option>
+                    <option value="'Courier New', monospace">Typewriter Mono</option>
+                </select>
+            </div>
+        </div>
+
+        <button id="apply-btn">Apply &amp; Restart</button>
+    </div>
+
+    <div id="start-overlay">
+        <button id="start-btn">Tap to Start</button>
+        <div class="hint">Tap "Customize" anytime to change text, shape, or style</div>
+    </div>
+
+    <canvas id="canvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        const toggleBtn = document.getElementById('toggle-form-btn');
+        const panel = document.getElementById('custom-panel');
+        const startOverlay = document.getElementById('start-overlay');
+        const startBtn = document.getElementById('start-btn');
+        const applyBtn = document.getElementById('apply-btn');
+
+        const linesInput = document.getElementById('lines-input');
+        const shapeSelect = document.getElementById('shape-select');
+        const themeSelect = document.getElementById('theme-select');
+        const fontSelect = document.getElementById('font-select');
+        const emojiBox = document.getElementById('emoji-box');
+        const emojiInput = document.getElementById('emoji-input');
+
+        let width, height, scaleFactor;
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            scaleFactor = Math.min(width, height) / 800;
+            scaleFactor = Math.max(0.55, Math.min(1.2, scaleFactor));
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        const themes = {
+            crimson: {
+                bg: "#050508",
+                light: "#ff2e4c",
+                dark: "#b8001c",
+                glow: "rgba(255, 30, 60, 0.7)",
+                sparkles: ["#ff4d6d", "#ff758f", "#ffb3c1", "#ffd166", "#ffffff"]
+            },
+            neon: {
+                bg: "#07030c",
+                light: "#ff3cac",
+                dark: "#784ba0",
+                glow: "rgba(255, 60, 172, 0.75)",
+                sparkles: ["#ff3cac", "#ff85d0", "#c471ed", "#00f5d4", "#ffffff"]
+            },
+            gold: {
+                bg: "#080603",
+                light: "#ffd166",
+                dark: "#b87a00",
+                glow: "rgba(255, 209, 102, 0.7)",
+                sparkles: ["#ffd166", "#ffe599", "#f4a261", "#fff3b0", "#ffffff"]
+            },
+            ocean: {
+                bg: "#03070c",
+                light: "#38bdf8",
+                dark: "#0369a1",
+                glow: "rgba(56, 189, 248, 0.7)",
+                sparkles: ["#38bdf8", "#7dd3fc", "#818cf8", "#5eead4", "#ffffff"]
+            }
+        };
+
+        let config = {
+            lines: ["Miss Saima"],
+            shape: "heart",
+            theme: "crimson",
+            font: "'Segoe UI', sans-serif",
+            emoji: "🧸",
+            intervalSec: 3.3
+        };
+
+        let items = [];
+        let sparkles = [];
+        let isRunning = false;
+        let lastSpawnTime = 0;
+        let lineIndex = 0;
+
+        shapeSelect.addEventListener('change', () => {
+            emojiBox.style.display = shapeSelect.value === 'emoji' ? 'block' : 'none';
+        });
+
+        toggleBtn.addEventListener('click', () => {
+            panel.classList.toggle('open');
+        });
+
+        function restartAnimation() {
+            const rawLines = linesInput.value
+                .split('\n')
+                .map(s => s.trim())
+                .filter(Boolean);
+
+            config.lines = rawLines.length ? rawLines : ["Miss Saima"];
+            config.shape = shapeSelect.value;
+            config.theme = themeSelect.value;
+            config.font = fontSelect.value;
+            config.emoji = (emojiInput.value || "🧸").trim();
+
+            items = [];
+            sparkles = [];
+            lineIndex = 0;
+            lastSpawnTime = performance.now() - config.intervalSec * 1000;
+            isRunning = true;
+            panel.classList.remove('open');
+        }
+
+        applyBtn.addEventListener('click', restartAnimation);
+
+        startBtn.addEventListener('click', () => {
+            startOverlay.style.opacity = '0';
+            setTimeout(() => {
+                startOverlay.style.display = 'none';
+            }, 400);
+            restartAnimation();
+            requestAnimationFrame(loop);
+        });
+
+        class Sparkle {
+            constructor(x, y, palette) {
+                this.x = x + (Math.random() - 0.5) * 140 * scaleFactor;
+                this.y = y + (Math.random() - 0.5) * 110 * scaleFactor;
+                this.vx = (Math.random() - 0.5) * 1.4;
+                this.vy = -(Math.random() * 1.4 + 0.4);
+                this.r = (Math.random() * 3 + 1.5) * scaleFactor;
+                this.color = palette[Math.floor(Math.random() * palette.length)];
+                this.alpha = 1;
+                this.decay = Math.random() * 0.015 + 0.008;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.alpha -= this.decay;
+            }
+            draw() {
+                if (this.alpha <= 0) return;
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = this.color;
+                ctx.shadowBlur = 8;
+                ctx.shadowColor = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        class FloatingItem {
+            constructor(text) {
+                this.fullText = text;
+                this.typedText = "";
+                this.charIdx = 0;
+                this.lastType = performance.now();
+                this.typeDelay = 52;
+
+                const margin = Math.min(150 * scaleFactor, width * 0.25);
+                const minX = margin;
+                const maxX = Math.max(margin + 20, width - margin);
+                this.x = minX + Math.random() * (maxX - minX);
+                this.y = height + 130 * scaleFactor;
+                this.vy = (1.3 + Math.random() * 0.35) * scaleFactor;
+                this.phase = Math.random() * Math.PI * 2;
+                this.size = 115 * scaleFactor;
+            }
+
+            update(now, palette) {
+                this.y -= this.vy;
+                this.x += Math.sin(now * 0.002 + this.phase) * 0.5;
+
+                if (this.charIdx < this.fullText.length && now - this.lastType > this.typeDelay) {
+                    this.typedText += this.fullText[this.charIdx];
+                    this.charIdx++;
+                    this.lastType = now;
+                }
+
+                if (Math.random() < 0.42) {
+                    sparkles.push(new Sparkle(this.x, this.y, palette));
+                }
+            }
+
+            drawShape(themeObj) {
+                const s = this.size;
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.shadowBlur = 22;
+                ctx.shadowColor = themeObj.glow;
+
+                const grad = ctx.createRadialGradient(0, -s * 0.2, s * 0.1, 0, 0, s * 1.1);
+                grad.addColorStop(0, themeObj.light);
+                grad.addColorStop(1, themeObj.dark);
+                ctx.fillStyle = grad;
+
+                if (config.shape === "heart") {
+                    ctx.beginPath();
+                    const top = s * 0.28;
+                    ctx.moveTo(0, top);
+                    ctx.bezierCurveTo(0, 0, -s, 0, -s, top);
+                    ctx.bezierCurveTo(-s, s * 0.65, 0, s * 0.95, 0, s * 1.15);
+                    ctx.bezierCurveTo(0, s * 0.95, s, s * 0.65, s, top);
+                    ctx.bezierCurveTo(s, 0, 0, 0, 0, top);
+                    ctx.closePath();
+                    ctx.fill();
+                } else if (config.shape === "bear") {
+                    ctx.beginPath();
+                    ctx.arc(-s * 0.68, -s * 0.62, s * 0.34, 0, Math.PI * 2);
+                    ctx.arc(s * 0.68, -s * 0.62, s * 0.34, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.beginPath();
+                    ctx.arc(0, 0, s * 0.88, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+                    ctx.beginPath();
+                    ctx.arc(-s * 0.68, -s * 0.62, s * 0.18, 0, Math.PI * 2);
+                    ctx.arc(s * 0.68, -s * 0.62, s * 0.18, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.shadowBlur = 0;
+                    ctx.fillStyle = "#140b0e";
+                    ctx.beginPath();
+                    ctx.arc(-s * 0.3, -s * 0.28, s * 0.08, 0, Math.PI * 2);
+                    ctx.arc(s * 0.3, -s * 0.28, s * 0.08, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.beginPath();
+                    ctx.ellipse(0, -s * 0.12, s * 0.13, s * 0.09, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (config.shape === "star") {
+                    const spikes = 5;
+                    const outerR = s * 1.05;
+                    const innerR = s * 0.52;
+                    ctx.beginPath();
+                    for (let i = 0; i < spikes * 2; i++) {
+                        const r = i % 2 === 0 ? outerR : innerR;
+                        const angle = (i * Math.PI) / spikes - Math.PI / 2;
+                        const px = Math.cos(angle) * r;
+                        const py = Math.sin(angle) * r;
+                        if (i === 0) ctx.moveTo(px, py);
+                        else ctx.lineTo(px, py);
+                    }
+                    ctx.closePath();
+                    ctx.fill();
+                } else if (config.shape === "circle") {
+                    ctx.beginPath();
+                    ctx.arc(0, 0, s * 0.92, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (config.shape === "emoji") {
+                    ctx.font = `${Math.round(s * 1.45)}px ${config.font}`;
+                    ctx.textAlign = "center";
+                    ctx.textBaseline = "middle";
+                    ctx.fillText(config.emoji, 0, -s * 0.05);
+                }
+
+                ctx.restore();
+            }
+
+            drawText() {
+                const s = this.size;
+                const textYOffset = config.shape === "bear" ? s * 0.34 : s * 0.42;
+                let fontSize = Math.round(18 * scaleFactor);
+                if (this.fullText.length > 26) fontSize = Math.round(14 * scaleFactor);
+                else if (this.fullText.length > 18) fontSize = Math.round(16 * scaleFactor);
+
+                ctx.save();
+                ctx.font = `600 ${fontSize}px ${config.font}`;
+                ctx.fillStyle = "#ffffff";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.shadowBlur = 5;
+                ctx.shadowColor = "rgba(0, 0, 0, 0.75)";
+
+                const maxW = s * 1.45;
+                const words = this.typedText.split(' ');
+                const lines = [];
+                let cur = words[0] || "";
+
+                for (let i = 1; i < words.length; i++) {
+                    const test = cur + " " + words[i];
+                    if (ctx.measureText(test).width <= maxW) cur = test;
+                    else {
+                        lines.push(cur);
+                        cur = words[i];
+                    }
+                }
+                lines.push(cur);
+
+                const lineH = fontSize * 1.25;
+                const startY = this.y + textYOffset - ((lines.length - 1) * lineH) / 2;
+                lines.forEach((ln, idx) => {
+                    ctx.fillText(ln, this.x, startY + idx * lineH);
+                });
+                ctx.restore();
+            }
+
+            draw(themeObj) {
+                this.drawShape(themeObj);
+                this.drawText();
+            }
+        }
+
+        function loop(now) {
+            if (!isRunning) return;
+            const themeObj = themes[config.theme] || themes.crimson;
+
+            ctx.fillStyle = themeObj.bg;
+            ctx.fillRect(0, 0, width, height);
+
+            if (now - lastSpawnTime >= config.intervalSec * 1000) {
+                items.push(new FloatingItem(config.lines[lineIndex]));
+                lineIndex = (lineIndex + 1) % config.lines.length;
+                lastSpawnTime = now;
+            }
+
+            for (let i = sparkles.length - 1; i >= 0; i--) {
+                sparkles[i].update();
+                sparkles[i].draw();
+                if (sparkles[i].alpha <= 0) sparkles.splice(i, 1);
+            }
+
+            for (let i = items.length - 1; i >= 0; i--) {
+                items[i].update(now, themeObj.sparkles);
+                items[i].draw(themeObj);
+                if (items[i].y < -250 * scaleFactor) items.splice(i, 1);
+            }
+
+            requestAnimationFrame(loop);
+        }
+    </script>
+</body>
+</html>
