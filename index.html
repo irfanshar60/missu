@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Miss Saima</title>
+    <title>Miss U</title>
     <style>
         * {
             margin: 0;
@@ -25,8 +25,20 @@
             height: 100vh;
         }
 
-        /* Top-right toggle button for form */
+        /* Secret top-right tap zone for developer */
+        #secret-zone {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 72px;
+            height: 72px;
+            z-index: 30;
+            background: transparent;
+        }
+
+        /* Hidden by default; only appears after developer unlocks */
         #toggle-form-btn {
+            display: none;
             position: fixed;
             top: 14px;
             right: 14px;
@@ -35,16 +47,83 @@
             font-size: 0.9rem;
             font-weight: 600;
             color: #fff;
-            background: rgba(25, 25, 35, 0.85);
-            border: 1px solid rgba(255, 255, 255, 0.22);
+            background: rgba(25, 25, 35, 0.88);
+            border: 1px solid rgba(255, 255, 255, 0.24);
             border-radius: 999px;
             backdrop-filter: blur(10px);
             cursor: pointer;
             transition: transform 0.2s, background 0.2s;
         }
+        #toggle-form-btn.unlocked {
+            display: inline-block;
+        }
         #toggle-form-btn:hover {
             background: rgba(45, 45, 60, 0.95);
             transform: scale(1.03);
+        }
+
+        /* Password Modal */
+        #auth-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            background: rgba(0, 0, 0, 0.78);
+            backdrop-filter: blur(8px);
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        #auth-modal.open {
+            display: flex;
+        }
+        .auth-card {
+            width: min(320px, 100%);
+            background: rgba(18, 18, 28, 0.96);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.75);
+        }
+        .auth-card h4 {
+            font-size: 1rem;
+            margin-bottom: 6px;
+        }
+        .auth-card p {
+            font-size: 0.8rem;
+            color: #b5b5c7;
+            margin-bottom: 12px;
+        }
+        .auth-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .btn-secondary {
+            padding: 9px 12px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            background: transparent;
+            color: #ddd;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .btn-primary {
+            padding: 9px 12px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #ff2a5f, #c9002b);
+            color: #fff;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        #auth-error {
+            color: #ff6b8b;
+            font-size: 0.78rem;
+            margin-top: 8px;
+            min-height: 16px;
         }
 
         /* Customization Drawer / Form */
@@ -86,7 +165,7 @@
             grid-template-columns: 1fr 1fr;
             gap: 10px;
         }
-        textarea, select, input[type="text"], input[type="range"] {
+        textarea, select, input[type="text"], input[type="password"], input[type="range"] {
             width: 100%;
             background: rgba(255, 255, 255, 0.07);
             border: 1px solid rgba(255, 255, 255, 0.18);
@@ -110,6 +189,11 @@
             background: #14141f;
             color: #fff;
         }
+        .panel-actions {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 8px;
+        }
         #apply-btn {
             width: 100%;
             padding: 10px 14px;
@@ -120,11 +204,17 @@
             color: #fff;
             background: linear-gradient(135deg, #ff2a5f, #c9002b);
             cursor: pointer;
-            transition: opacity 0.2s, transform 0.15s;
         }
-        #apply-btn:hover {
-            opacity: 0.94;
-            transform: translateY(-1px);
+        #lock-btn {
+            width: 100%;
+            padding: 10px 10px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #ddd;
+            background: rgba(255, 255, 255, 0.06);
+            cursor: pointer;
         }
 
         /* Start overlay for mobile/browser tap */
@@ -152,19 +242,31 @@
             cursor: pointer;
             box-shadow: 0 0 25px rgba(255, 42, 95, 0.55);
         }
-        .hint {
-            margin-top: 10px;
-            font-size: 0.84rem;
-            color: #b5b5c7;
-        }
     </style>
 </head>
 <body>
 
+    <!-- Secret tap corner (3 taps to unlock developer controls) -->
+    <div id="secret-zone" title=""></div>
+
     <button id="toggle-form-btn">Customize</button>
 
+    <!-- Developer Password Modal -->
+    <div id="auth-modal">
+        <div class="auth-card">
+            <h4>Developer Access</h4>
+            <p>Enter password to unlock customization</p>
+            <input type="password" id="dev-pass-input" placeholder="Password">
+            <div id="auth-error"></div>
+            <div class="auth-actions">
+                <button class="btn-secondary" id="auth-cancel-btn">Cancel</button>
+                <button class="btn-primary" id="auth-submit-btn">Unlock</button>
+            </div>
+        </div>
+    </div>
+
     <div id="custom-panel">
-        <h3>Customize Animation</h3>
+        <h3>Developer Customize</h3>
 
         <div class="form-group">
             <label for="lines-input">Messages (one line per floating shape)</label>
@@ -207,39 +309,122 @@
                 </select>
             </div>
             <div>
-                <label for="speed-range">Speed: <span id="speed-val">1.6x</span></label>
-                <input type="range" id="speed-range" min="0.8" max="3.0" step="0.2" value="1.6">
+                <label for="flowers-select">Falling Flowers</label>
+                <select id="flowers-select">
+                    <option value="on" selected>On (Rose &amp; Petals)</option>
+                    <option value="off">Off</option>
+                </select>
             </div>
         </div>
 
-        <button id="apply-btn">Apply &amp; Restart</button>
+        <div class="form-group">
+            <label for="speed-range">Speed: <span id="speed-val">1.6x</span></label>
+            <input type="range" id="speed-range" min="0.8" max="3.0" step="0.2" value="1.6">
+        </div>
+
+        <div class="panel-actions">
+            <button id="apply-btn">Apply &amp; Restart</button>
+            <button id="lock-btn">Lock</button>
+        </div>
     </div>
 
     <div id="start-overlay">
         <button id="start-btn">Tap to Start</button>
-        <div class="hint">Tap "Customize" anytime to change text, shape, speed, or style</div>
     </div>
 
     <canvas id="canvas"></canvas>
 
     <script>
+        // Developer password (yahan se aap apna password change kar sakte hain)
+        const DEV_PASS = "005";
+
         const canvas = document.getElementById('canvas');
         const ctx = canvas.getContext('2d');
 
+        const secretZone = document.getElementById('secret-zone');
         const toggleBtn = document.getElementById('toggle-form-btn');
         const panel = document.getElementById('custom-panel');
+        const authModal = document.getElementById('auth-modal');
+        const devPassInput = document.getElementById('dev-pass-input');
+        const authError = document.getElementById('auth-error');
+        const authCancelBtn = document.getElementById('auth-cancel-btn');
+        const authSubmitBtn = document.getElementById('auth-submit-btn');
+
         const startOverlay = document.getElementById('start-overlay');
         const startBtn = document.getElementById('start-btn');
         const applyBtn = document.getElementById('apply-btn');
+        const lockBtn = document.getElementById('lock-btn');
 
         const linesInput = document.getElementById('lines-input');
         const shapeSelect = document.getElementById('shape-select');
         const themeSelect = document.getElementById('theme-select');
         const fontSelect = document.getElementById('font-select');
+        const flowersSelect = document.getElementById('flowers-select');
         const emojiBox = document.getElementById('emoji-box');
         const emojiInput = document.getElementById('emoji-input');
         const speedRange = document.getElementById('speed-range');
         const speedVal = document.getElementById('speed-val');
+
+        let isUnlocked = false;
+        let tapCount = 0;
+        let tapTimer = null;
+
+        function openAuthPrompt() {
+            if (isUnlocked) {
+                panel.classList.toggle('open');
+                return;
+            }
+            authError.textContent = "";
+            devPassInput.value = "";
+            authModal.classList.add('open');
+            setTimeout(() => devPassInput.focus(), 80);
+        }
+
+        // 3 quick taps on top-right corner
+        secretZone.addEventListener('click', () => {
+            tapCount++;
+            clearTimeout(tapTimer);
+            tapTimer = setTimeout(() => { tapCount = 0; }, 900);
+            if (tapCount >= 3) {
+                tapCount = 0;
+                openAuthPrompt();
+            }
+        });
+
+        // Keyboard shortcut for laptop: Ctrl + Shift + E
+        window.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.shiftKey && (e.key === 'E' || e.key === 'e')) {
+                e.preventDefault();
+                openAuthPrompt();
+            }
+        });
+
+        function checkPassword() {
+            if (devPassInput.value === DEV_PASS) {
+                isUnlocked = true;
+                authModal.classList.remove('open');
+                secretZone.style.display = 'none';
+                toggleBtn.classList.add('unlocked');
+                panel.classList.add('open');
+            } else {
+                authError.textContent = "Incorrect password";
+            }
+        }
+
+        authSubmitBtn.addEventListener('click', checkPassword);
+        devPassInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') checkPassword();
+        });
+        authCancelBtn.addEventListener('click', () => {
+            authModal.classList.remove('open');
+        });
+
+        lockBtn.addEventListener('click', () => {
+            isUnlocked = false;
+            panel.classList.remove('open');
+            toggleBtn.classList.remove('unlocked');
+            secretZone.style.display = 'block';
+        });
 
         let width, height, scaleFactor;
         function resize() {
@@ -259,7 +444,8 @@
                 dark: "#800014",
                 highlight: "rgba(255, 220, 228, 0.55)",
                 glow: "rgba(255, 25, 65, 0.85)",
-                sparkles: ["#ff4d6d", "#ff758f", "#ffb3c1", "#ffd166", "#ffffff"]
+                sparkles: ["#ff4d6d", "#ff758f", "#ffb3c1", "#ffd166", "#ffffff"],
+                flowerColors: ["#ff4d6d", "#ff8fa3", "#ffb3c1", "#e63946", "#fff0f3"]
             },
             neon: {
                 bg: "#07030c",
@@ -268,7 +454,8 @@
                 dark: "#5c1d8a",
                 highlight: "rgba(255, 225, 248, 0.55)",
                 glow: "rgba(255, 60, 172, 0.85)",
-                sparkles: ["#ff3cac", "#ff85d0", "#c471ed", "#00f5d4", "#ffffff"]
+                sparkles: ["#ff3cac", "#ff85d0", "#c471ed", "#00f5d4", "#ffffff"],
+                flowerColors: ["#ff70c8", "#ff99d8", "#d896ff", "#ffb3e6", "#ffffff"]
             },
             gold: {
                 bg: "#080603",
@@ -277,7 +464,8 @@
                 dark: "#8c5400",
                 highlight: "rgba(255, 250, 220, 0.58)",
                 glow: "rgba(255, 200, 70, 0.85)",
-                sparkles: ["#ffd166", "#ffe599", "#f4a261", "#fff3b0", "#ffffff"]
+                sparkles: ["#ffd166", "#ffe599", "#f4a261", "#fff3b0", "#ffffff"],
+                flowerColors: ["#ffd166", "#ffe599", "#f4a261", "#ffccd5", "#fff8e7"]
             },
             ocean: {
                 bg: "#03070c",
@@ -286,7 +474,8 @@
                 dark: "#0c3b6e",
                 highlight: "rgba(224, 247, 255, 0.55)",
                 glow: "rgba(56, 189, 248, 0.85)",
-                sparkles: ["#38bdf8", "#7dd3fc", "#818cf8", "#5eead4", "#ffffff"]
+                sparkles: ["#38bdf8", "#7dd3fc", "#818cf8", "#5eead4", "#ffffff"],
+                flowerColors: ["#7dd3fc", "#bae6fd", "#a5b4fc", "#99f6e4", "#ffffff"]
             }
         };
 
@@ -296,12 +485,14 @@
             theme: "crimson",
             font: "'Segoe UI', sans-serif",
             emoji: "🧸",
+            flowers: "on",
             speed: 1.6,
             intervalSec: 1.75
         };
 
         let items = [];
         let sparkles = [];
+        let flowers = [];
         let isRunning = false;
         let lastSpawnTime = 0;
         let lineIndex = 0;
@@ -318,6 +509,87 @@
             panel.classList.toggle('open');
         });
 
+        class FallingFlower {
+            constructor(randomY = false) {
+                this.reset(randomY);
+            }
+
+            reset(randomY = false) {
+                const themeObj = themes[config.theme] || themes.crimson;
+                this.x = Math.random() * width;
+                this.y = randomY ? Math.random() * height : -25 - Math.random() * 60;
+                this.size = (8 + Math.random() * 9) * scaleFactor;
+                this.vy = (1.1 + Math.random() * 1.4) * scaleFactor * Math.max(0.85, config.speed * 0.75);
+                this.vxDrift = (Math.random() - 0.5) * 0.8;
+                this.swayAmp = (12 + Math.random() * 20) * scaleFactor;
+                this.swayFreq = 0.0015 + Math.random() * 0.002;
+                this.phase = Math.random() * Math.PI * 2;
+                this.angle = Math.random() * Math.PI * 2;
+                this.spin = (Math.random() - 0.5) * 0.035;
+                this.alpha = 0.65 + Math.random() * 0.35;
+                this.isBlossom = Math.random() < 0.38; // 38% 5-petal flowers, 62% rose petals
+                this.color = themeObj.flowerColors[Math.floor(Math.random() * themeObj.flowerColors.length)];
+            }
+
+            update(now) {
+                this.y += this.vy;
+                this.x += this.vxDrift + Math.sin(now * this.swayFreq + this.phase) * 0.45;
+                this.angle += this.spin;
+
+                if (this.y > height + 35) {
+                    this.reset(false);
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle);
+                ctx.globalAlpha = this.alpha;
+                ctx.shadowBlur = 8;
+                ctx.shadowColor = this.color;
+                ctx.fillStyle = this.color;
+
+                if (this.isBlossom) {
+                    // 5-petal soft flower
+                    const petals = 5;
+                    for (let i = 0; i < petals; i++) {
+                        ctx.save();
+                        ctx.rotate((i * Math.PI * 2) / petals);
+                        ctx.beginPath();
+                        ctx.ellipse(0, -this.size * 0.52, this.size * 0.32, this.size * 0.52, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.restore();
+                    }
+                    // Golden center dot
+                    ctx.fillStyle = "#ffd166";
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.size * 0.22, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    // Heart-shaped rose petal
+                    const s = this.size;
+                    ctx.beginPath();
+                    ctx.moveTo(0, -s * 0.5);
+                    ctx.bezierCurveTo(s * 0.7, -s * 0.9, s * 0.9, s * 0.2, 0, s * 0.85);
+                    ctx.bezierCurveTo(-s * 0.9, s * 0.2, -s * 0.7, -s * 0.9, 0, -s * 0.5);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+
+                ctx.restore();
+            }
+        }
+
+        function initFlowers() {
+            flowers = [];
+            if (config.flowers === "off") return;
+            const count = Math.min(34, Math.max(18, Math.round(width / 28)));
+            for (let i = 0; i < count; i++) {
+                flowers.push(new FallingFlower(true));
+            }
+        }
+
         function restartAnimation() {
             const rawLines = linesInput.value
                 .split('\n')
@@ -329,6 +601,7 @@
             config.theme = themeSelect.value;
             config.font = fontSelect.value;
             config.emoji = (emojiInput.value || "🧸").trim();
+            config.flowers = flowersSelect.value;
             config.speed = parseFloat(speedRange.value) || 1.6;
             config.intervalSec = Math.max(0.85, 2.8 / config.speed);
 
@@ -336,6 +609,7 @@
             sparkles = [];
             lineIndex = 0;
             lastSpawnTime = performance.now() - config.intervalSec * 1000;
+            initFlowers();
             isRunning = true;
             panel.classList.remove('open');
         }
@@ -583,6 +857,14 @@
 
             ctx.fillStyle = themeObj.bg;
             ctx.fillRect(0, 0, width, height);
+
+            // Falling flowers layer
+            if (config.flowers !== "off") {
+                for (let i = 0; i < flowers.length; i++) {
+                    flowers[i].update(now);
+                    flowers[i].draw();
+                }
+            }
 
             if (now - lastSpawnTime >= config.intervalSec * 1000) {
                 items.push(new FloatingItem(config.lines[lineIndex]));
