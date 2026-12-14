@@ -56,7 +56,7 @@
             max-height: calc(100vh - 76px);
             overflow-y: auto;
             z-index: 24;
-            background: rgba(16, 16, 24, 0.92);
+            background: rgba(16, 16, 24, 0.94);
             border: 1px solid rgba(255, 255, 255, 0.16);
             border-radius: 16px;
             padding: 16px;
@@ -86,19 +86,23 @@
             grid-template-columns: 1fr 1fr;
             gap: 10px;
         }
-        textarea, select, input[type="text"] {
+        textarea, select, input[type="text"], input[type="range"] {
             width: 100%;
             background: rgba(255, 255, 255, 0.07);
             border: 1px solid rgba(255, 255, 255, 0.18);
             border-radius: 10px;
             color: #fff;
-            padding: 9px 11px;
+            padding: 8px 10px;
             font-size: 0.88rem;
             font-family: inherit;
             outline: none;
         }
+        input[type="range"] {
+            padding: 4px 0;
+            accent-color: #ff2a5f;
+        }
         textarea {
-            min-height: 92px;
+            min-height: 82px;
             resize: vertical;
             line-height: 1.4;
         }
@@ -202,6 +206,10 @@
                     <option value="'Courier New', monospace">Typewriter Mono</option>
                 </select>
             </div>
+            <div>
+                <label for="speed-range">Speed: <span id="speed-val">1.6x</span></label>
+                <input type="range" id="speed-range" min="0.8" max="3.0" step="0.2" value="1.6">
+            </div>
         </div>
 
         <button id="apply-btn">Apply &amp; Restart</button>
@@ -209,7 +217,7 @@
 
     <div id="start-overlay">
         <button id="start-btn">Tap to Start</button>
-        <div class="hint">Tap "Customize" anytime to change text, shape, or style</div>
+        <div class="hint">Tap "Customize" anytime to change text, shape, speed, or style</div>
     </div>
 
     <canvas id="canvas"></canvas>
@@ -230,13 +238,15 @@
         const fontSelect = document.getElementById('font-select');
         const emojiBox = document.getElementById('emoji-box');
         const emojiInput = document.getElementById('emoji-input');
+        const speedRange = document.getElementById('speed-range');
+        const speedVal = document.getElementById('speed-val');
 
         let width, height, scaleFactor;
         function resize() {
             width = canvas.width = window.innerWidth;
             height = canvas.height = window.innerHeight;
             scaleFactor = Math.min(width, height) / 800;
-            scaleFactor = Math.max(0.55, Math.min(1.2, scaleFactor));
+            scaleFactor = Math.max(0.6, Math.min(1.25, scaleFactor));
         }
         window.addEventListener('resize', resize);
         resize();
@@ -244,30 +254,38 @@
         const themes = {
             crimson: {
                 bg: "#050508",
-                light: "#ff2e4c",
-                dark: "#b8001c",
-                glow: "rgba(255, 30, 60, 0.7)",
+                light: "#ff4d6d",
+                mid: "#e60026",
+                dark: "#800014",
+                highlight: "rgba(255, 220, 228, 0.55)",
+                glow: "rgba(255, 25, 65, 0.85)",
                 sparkles: ["#ff4d6d", "#ff758f", "#ffb3c1", "#ffd166", "#ffffff"]
             },
             neon: {
                 bg: "#07030c",
-                light: "#ff3cac",
-                dark: "#784ba0",
-                glow: "rgba(255, 60, 172, 0.75)",
+                light: "#ff70c8",
+                mid: "#ff1e9e",
+                dark: "#5c1d8a",
+                highlight: "rgba(255, 225, 248, 0.55)",
+                glow: "rgba(255, 60, 172, 0.85)",
                 sparkles: ["#ff3cac", "#ff85d0", "#c471ed", "#00f5d4", "#ffffff"]
             },
             gold: {
                 bg: "#080603",
-                light: "#ffd166",
-                dark: "#b87a00",
-                glow: "rgba(255, 209, 102, 0.7)",
+                light: "#ffe599",
+                mid: "#f4a91a",
+                dark: "#8c5400",
+                highlight: "rgba(255, 250, 220, 0.58)",
+                glow: "rgba(255, 200, 70, 0.85)",
                 sparkles: ["#ffd166", "#ffe599", "#f4a261", "#fff3b0", "#ffffff"]
             },
             ocean: {
                 bg: "#03070c",
-                light: "#38bdf8",
-                dark: "#0369a1",
-                glow: "rgba(56, 189, 248, 0.7)",
+                light: "#7dd3fc",
+                mid: "#0284c7",
+                dark: "#0c3b6e",
+                highlight: "rgba(224, 247, 255, 0.55)",
+                glow: "rgba(56, 189, 248, 0.85)",
                 sparkles: ["#38bdf8", "#7dd3fc", "#818cf8", "#5eead4", "#ffffff"]
             }
         };
@@ -278,7 +296,8 @@
             theme: "crimson",
             font: "'Segoe UI', sans-serif",
             emoji: "🧸",
-            intervalSec: 3.3
+            speed: 1.6,
+            intervalSec: 1.75
         };
 
         let items = [];
@@ -286,6 +305,10 @@
         let isRunning = false;
         let lastSpawnTime = 0;
         let lineIndex = 0;
+
+        speedRange.addEventListener('input', () => {
+            speedVal.textContent = `${parseFloat(speedRange.value).toFixed(1)}x`;
+        });
 
         shapeSelect.addEventListener('change', () => {
             emojiBox.style.display = shapeSelect.value === 'emoji' ? 'block' : 'none';
@@ -306,6 +329,8 @@
             config.theme = themeSelect.value;
             config.font = fontSelect.value;
             config.emoji = (emojiInput.value || "🧸").trim();
+            config.speed = parseFloat(speedRange.value) || 1.6;
+            config.intervalSec = Math.max(0.85, 2.8 / config.speed);
 
             items = [];
             sparkles = [];
@@ -328,14 +353,14 @@
 
         class Sparkle {
             constructor(x, y, palette) {
-                this.x = x + (Math.random() - 0.5) * 140 * scaleFactor;
-                this.y = y + (Math.random() - 0.5) * 110 * scaleFactor;
-                this.vx = (Math.random() - 0.5) * 1.4;
-                this.vy = -(Math.random() * 1.4 + 0.4);
-                this.r = (Math.random() * 3 + 1.5) * scaleFactor;
+                this.x = x + (Math.random() - 0.5) * 150 * scaleFactor;
+                this.y = y + (Math.random() - 0.5) * 120 * scaleFactor;
+                this.vx = (Math.random() - 0.5) * 2.1 * config.speed;
+                this.vy = -(Math.random() * 2.2 + 0.8) * config.speed;
+                this.r = (Math.random() * 3.2 + 1.5) * scaleFactor;
                 this.color = palette[Math.floor(Math.random() * palette.length)];
                 this.alpha = 1;
-                this.decay = Math.random() * 0.015 + 0.008;
+                this.decay = (Math.random() * 0.016 + 0.009) * Math.max(0.8, config.speed * 0.75);
             }
             update() {
                 this.x += this.vx;
@@ -347,7 +372,7 @@
                 ctx.save();
                 ctx.globalAlpha = this.alpha;
                 ctx.fillStyle = this.color;
-                ctx.shadowBlur = 8;
+                ctx.shadowBlur = 10;
                 ctx.shadowColor = this.color;
                 ctx.beginPath();
                 ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
@@ -356,27 +381,45 @@
             }
         }
 
+        function traceHeartPath(ctx, cx, cy, s) {
+            ctx.beginPath();
+            const steps = 60;
+            for (let i = 0; i <= steps; i++) {
+                const t = (i / steps) * Math.PI * 2;
+                const hx = 16 * Math.pow(Math.sin(t), 3);
+                const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+                const px = cx + (hx / 16) * s;
+                const py = cy + (hy / 16) * s * 0.92;
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+        }
+
         class FloatingItem {
             constructor(text) {
                 this.fullText = text;
                 this.typedText = "";
                 this.charIdx = 0;
                 this.lastType = performance.now();
-                this.typeDelay = 52;
+                this.typeDelay = Math.max(24, Math.round(62 / config.speed));
 
-                const margin = Math.min(150 * scaleFactor, width * 0.25);
+                const margin = Math.min(140 * scaleFactor, width * 0.22);
                 const minX = margin;
                 const maxX = Math.max(margin + 20, width - margin);
                 this.x = minX + Math.random() * (maxX - minX);
                 this.y = height + 130 * scaleFactor;
-                this.vy = (1.3 + Math.random() * 0.35) * scaleFactor;
+                this.vy = (2.1 + Math.random() * 0.55) * scaleFactor * config.speed;
                 this.phase = Math.random() * Math.PI * 2;
-                this.size = 115 * scaleFactor;
+                this.baseSize = 112 * scaleFactor;
             }
 
             update(now, palette) {
                 this.y -= this.vy;
-                this.x += Math.sin(now * 0.002 + this.phase) * 0.5;
+                this.x += Math.sin(now * 0.0028 * config.speed + this.phase) * 0.75 * scaleFactor;
+
+                const pulse = 1 + Math.sin(now * 0.007 + this.phase) * 0.045;
+                this.size = this.baseSize * pulse;
 
                 if (this.charIdx < this.fullText.length && now - this.lastType > this.typeDelay) {
                     this.typedText += this.fullText[this.charIdx];
@@ -384,7 +427,7 @@
                     this.lastType = now;
                 }
 
-                if (Math.random() < 0.42) {
+                if (Math.random() < 0.5) {
                     sparkles.push(new Sparkle(this.x, this.y, palette));
                 }
             }
@@ -392,26 +435,49 @@
             drawShape(themeObj) {
                 const s = this.size;
                 ctx.save();
-                ctx.translate(this.x, this.y);
-                ctx.shadowBlur = 22;
+                ctx.shadowBlur = 26;
                 ctx.shadowColor = themeObj.glow;
 
-                const grad = ctx.createRadialGradient(0, -s * 0.2, s * 0.1, 0, 0, s * 1.1);
+                const grad = ctx.createRadialGradient(
+                    this.x - s * 0.25,
+                    this.y - s * 0.35,
+                    s * 0.08,
+                    this.x,
+                    this.y,
+                    s * 1.15
+                );
                 grad.addColorStop(0, themeObj.light);
+                grad.addColorStop(0.55, themeObj.mid);
                 grad.addColorStop(1, themeObj.dark);
                 ctx.fillStyle = grad;
 
                 if (config.shape === "heart") {
-                    ctx.beginPath();
-                    const top = s * 0.28;
-                    ctx.moveTo(0, top);
-                    ctx.bezierCurveTo(0, 0, -s, 0, -s, top);
-                    ctx.bezierCurveTo(-s, s * 0.65, 0, s * 0.95, 0, s * 1.15);
-                    ctx.bezierCurveTo(0, s * 0.95, s, s * 0.65, s, top);
-                    ctx.bezierCurveTo(s, 0, 0, 0, 0, top);
-                    ctx.closePath();
+                    traceHeartPath(ctx, this.x, this.y, s);
                     ctx.fill();
+
+                    ctx.save();
+                    ctx.clip();
+                    ctx.shadowBlur = 0;
+                    ctx.fillStyle = themeObj.highlight;
+                    ctx.beginPath();
+                    ctx.ellipse(
+                        this.x - s * 0.36,
+                        this.y - s * 0.34,
+                        s * 0.24,
+                        s * 0.13,
+                        -Math.PI / 5,
+                        0,
+                        Math.PI * 2
+                    );
+                    ctx.fill();
+
+                    ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+                    ctx.lineWidth = Math.max(1.5, 2.2 * scaleFactor);
+                    traceHeartPath(ctx, this.x, this.y, s * 0.96);
+                    ctx.stroke();
+                    ctx.restore();
                 } else if (config.shape === "bear") {
+                    ctx.translate(this.x, this.y);
                     ctx.beginPath();
                     ctx.arc(-s * 0.68, -s * 0.62, s * 0.34, 0, Math.PI * 2);
                     ctx.arc(s * 0.68, -s * 0.62, s * 0.34, 0, Math.PI * 2);
@@ -438,6 +504,7 @@
                     ctx.ellipse(0, -s * 0.12, s * 0.13, s * 0.09, 0, 0, Math.PI * 2);
                     ctx.fill();
                 } else if (config.shape === "star") {
+                    ctx.translate(this.x, this.y);
                     const spikes = 5;
                     const outerR = s * 1.05;
                     const innerR = s * 0.52;
@@ -454,13 +521,13 @@
                     ctx.fill();
                 } else if (config.shape === "circle") {
                     ctx.beginPath();
-                    ctx.arc(0, 0, s * 0.92, 0, Math.PI * 2);
+                    ctx.arc(this.x, this.y, s * 0.92, 0, Math.PI * 2);
                     ctx.fill();
                 } else if (config.shape === "emoji") {
                     ctx.font = `${Math.round(s * 1.45)}px ${config.font}`;
                     ctx.textAlign = "center";
                     ctx.textBaseline = "middle";
-                    ctx.fillText(config.emoji, 0, -s * 0.05);
+                    ctx.fillText(config.emoji, this.x, this.y - s * 0.05);
                 }
 
                 ctx.restore();
@@ -468,20 +535,20 @@
 
             drawText() {
                 const s = this.size;
-                const textYOffset = config.shape === "bear" ? s * 0.34 : s * 0.42;
+                const textYOffset = config.shape === "bear" ? s * 0.34 : s * 0.08;
                 let fontSize = Math.round(18 * scaleFactor);
                 if (this.fullText.length > 26) fontSize = Math.round(14 * scaleFactor);
                 else if (this.fullText.length > 18) fontSize = Math.round(16 * scaleFactor);
 
                 ctx.save();
-                ctx.font = `600 ${fontSize}px ${config.font}`;
+                ctx.font = `700 ${fontSize}px ${config.font}`;
                 ctx.fillStyle = "#ffffff";
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
-                ctx.shadowBlur = 5;
-                ctx.shadowColor = "rgba(0, 0, 0, 0.75)";
+                ctx.shadowBlur = 6;
+                ctx.shadowColor = "rgba(0, 0, 0, 0.8)";
 
-                const maxW = s * 1.45;
+                const maxW = s * 1.35;
                 const words = this.typedText.split(' ');
                 const lines = [];
                 let cur = words[0] || "";
