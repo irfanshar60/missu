@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Miss you</title>
+    <title>Miss Saima</title>
     <style>
         * {
             margin: 0;
@@ -25,7 +25,6 @@
             height: 100vh;
         }
 
-        /* Secret top-right tap zone for developer */
         #secret-zone {
             position: fixed;
             top: 0;
@@ -36,7 +35,6 @@
             background: transparent;
         }
 
-        /* Hidden by default; only appears after developer unlocks */
         #toggle-form-btn {
             display: none;
             position: fixed;
@@ -62,7 +60,6 @@
             transform: scale(1.03);
         }
 
-        /* Password Modal */
         #auth-modal {
             display: none;
             position: fixed;
@@ -126,7 +123,6 @@
             min-height: 16px;
         }
 
-        /* Customization Drawer / Form */
         #custom-panel {
             position: fixed;
             top: 58px;
@@ -181,7 +177,7 @@
             accent-color: #ff001e;
         }
         textarea {
-            min-height: 82px;
+            min-height: 76px;
             resize: vertical;
             line-height: 1.4;
         }
@@ -217,7 +213,6 @@
             cursor: pointer;
         }
 
-        /* Start overlay for mobile/browser tap */
         #start-overlay {
             position: fixed;
             inset: 0;
@@ -246,12 +241,9 @@
 </head>
 <body>
 
-    <!-- Secret tap corner (3 taps to unlock developer controls) -->
     <div id="secret-zone" title=""></div>
-
     <button id="toggle-form-btn">Customize</button>
 
-    <!-- Developer Password Modal -->
     <div id="auth-modal">
         <div class="auth-card">
             <h4>Developer Access</h4>
@@ -266,18 +258,18 @@
     </div>
 
     <div id="custom-panel">
-        <h3>Developer Customize</h3>
+        <h3>Shared Settings (All Hearts)</h3>
 
         <div class="form-group">
-            <label for="lines-input">Messages (one line per floating shape)</label>
-            <textarea id="lines-input">I LOVE YOU</textarea>
+            <label for="phrase-input">Phrase (har word ya line alag heart mein aayega &amp; repeat hoga)</label>
+            <textarea id="phrase-input">I LOVE YOU</textarea>
         </div>
 
         <div class="form-row form-group">
             <div>
                 <label for="shape-select">Shape</label>
                 <select id="shape-select">
-                    <option value="heart" selected>Heart</option>
+                    <option value="heart">Heart</option>
                     <option value="bear">Bear (Bhalo)</option>
                     <option value="star">Star</option>
                     <option value="circle">Bubble Circle</option>
@@ -287,7 +279,7 @@
             <div>
                 <label for="theme-select">Color Style</label>
                 <select id="theme-select">
-                    <option value="fullred" selected>Full HD Red</option>
+                    <option value="fullred">Full HD Red</option>
                     <option value="neon">Neon Pink</option>
                     <option value="gold">Golden Night</option>
                     <option value="ocean">Ocean Blue</option>
@@ -298,12 +290,12 @@
         <div class="form-row form-group">
             <div id="emoji-box" style="display:none;">
                 <label for="emoji-input">Emoji</label>
-                <input type="text" id="emoji-input" value="🧸" maxlength="4">
+                <input type="text" id="emoji-input" maxlength="4">
             </div>
             <div>
                 <label for="font-select">Text Style</label>
                 <select id="font-select">
-                    <option value="'Segoe UI', sans-serif" selected>Clean Sans</option>
+                    <option value="'Segoe UI', sans-serif">Clean Sans</option>
                     <option value="Georgia, serif">Classic Serif</option>
                     <option value="'Courier New', monospace">Typewriter Mono</option>
                 </select>
@@ -311,7 +303,7 @@
             <div>
                 <label for="flowers-select">Falling Flowers</label>
                 <select id="flowers-select">
-                    <option value="on" selected>On (Red Roses)</option>
+                    <option value="on">On (Red Roses)</option>
                     <option value="off">Off</option>
                 </select>
             </div>
@@ -319,11 +311,11 @@
 
         <div class="form-group">
             <label for="speed-range">Speed: <span id="speed-val">1.6x</span></label>
-            <input type="range" id="speed-range" min="0.8" max="3.0" step="0.2" value="1.6">
+            <input type="range" id="speed-range" min="0.8" max="3.0" step="0.2">
         </div>
 
         <div class="panel-actions">
-            <button id="apply-btn">Apply &amp; Restart</button>
+            <button id="apply-btn">Apply to All</button>
             <button id="lock-btn">Lock</button>
         </div>
     </div>
@@ -335,8 +327,36 @@
     <canvas id="canvas"></canvas>
 
     <script>
-        // Developer password
+        // =========================================================================
+        // SHARED / GLOBAL CONFIG: Yahan jo bhi edit karenge wo SAB hearts aur
+        // SABKE mobile par aik saath apply hoga (aur sequence repeat hota rahega).
+        // Maslan "I LOVE YOU" -> Heart 1: "I", Heart 2: "LOVE", Heart 3: "YOU"
+        // =========================================================================
         const DEV_PASS = "005";
+
+        const SHARED_CONFIG = {
+            phrase: "I LOVE YOU",         // Har word alag heart mein aayega (ya har line alag heart mein rakhni ho to splitByWord: false karein)
+            splitByWord: true,              // true = har word alag heart mein; false = har nayi line alag heart mein
+            shape: "heart",                 // "heart", "bear", "star", "circle", "emoji"
+            theme: "fullred",               // "fullred", "neon", "gold", "ocean"
+            font: "'Segoe UI', sans-serif",
+            emoji: "🧸",
+            flowers: "on",                  // "on" ya "off"
+            speed: 1.6,                     // 0.8 se 3.0 tak
+            repeatLoop: true                // Sequence poora hone ke baad dobara repeat ho
+        };
+        // =========================================================================
+
+        function buildSequenceFromText(text, byWord = true) {
+            const clean = (text || "").trim();
+            if (!clean) return ["I", "LOVE", "YOU"];
+            if (byWord) {
+                const words = clean.split(/\s+/).filter(Boolean);
+                return words.length ? words : [clean];
+            }
+            const lines = clean.split(/\n/).map(s => s.trim()).filter(Boolean);
+            return lines.length ? lines : [clean];
+        }
 
         const canvas = document.getElementById('canvas');
         const ctx = canvas.getContext('2d');
@@ -355,7 +375,7 @@
         const applyBtn = document.getElementById('apply-btn');
         const lockBtn = document.getElementById('lock-btn');
 
-        const linesInput = document.getElementById('lines-input');
+        const phraseInput = document.getElementById('phrase-input');
         const shapeSelect = document.getElementById('shape-select');
         const themeSelect = document.getElementById('theme-select');
         const fontSelect = document.getElementById('font-select');
@@ -364,6 +384,19 @@
         const emojiInput = document.getElementById('emoji-input');
         const speedRange = document.getElementById('speed-range');
         const speedVal = document.getElementById('speed-val');
+
+        function syncForm(cfg) {
+            phraseInput.value = cfg.phrase;
+            shapeSelect.value = cfg.shape;
+            themeSelect.value = cfg.theme;
+            fontSelect.value = cfg.font;
+            flowersSelect.value = cfg.flowers;
+            emojiInput.value = cfg.emoji;
+            speedRange.value = cfg.speed;
+            speedVal.textContent = `${parseFloat(cfg.speed).toFixed(1)}x`;
+            emojiBox.style.display = cfg.shape === 'emoji' ? 'block' : 'none';
+        }
+        syncForm(SHARED_CONFIG);
 
         let isUnlocked = false;
         let tapCount = 0;
@@ -424,7 +457,6 @@
             secretZone.style.display = 'block';
         });
 
-        // High-DPI (Retina / HD) Canvas Setup for zero blur on mobile & laptop
         let width, height, dpr, scaleFactor;
         function resize() {
             width = window.innerWidth;
@@ -493,23 +525,39 @@
             }
         };
 
-        let config = {
-            lines: ["Miss Saima"],
-            shape: "heart",
-            theme: "fullred",
-            font: "'Segoe UI', sans-serif",
-            emoji: "🧸",
-            flowers: "on",
-            speed: 1.6,
-            intervalSec: 1.75
+        // Active runtime state derived from SHARED_CONFIG
+        let activeState = {
+            ...SHARED_CONFIG,
+            sequence: buildSequenceFromText(SHARED_CONFIG.phrase, SHARED_CONFIG.splitByWord),
+            intervalSec: Math.max(0.85, 2.5 / SHARED_CONFIG.speed)
         };
+
+        // Apply a single shared configuration to ALL active & upcoming items
+        function applySharedConfigToAll(newCfg) {
+            activeState = {
+                ...activeState,
+                ...newCfg,
+                sequence: buildSequenceFromText(newCfg.phrase, newCfg.splitByWord),
+                intervalSec: Math.max(0.85, 2.5 / newCfg.speed)
+            };
+
+            // Update all currently floating items so changes apply to every shape immediately
+            items.forEach(item => {
+                item.shape = activeState.shape;
+                item.theme = activeState.theme;
+                item.font = activeState.font;
+                item.emoji = activeState.emoji;
+            });
+
+            initFlowers();
+        }
 
         let items = [];
         let sparkles = [];
         let flowers = [];
         let isRunning = false;
         let lastSpawnTime = 0;
-        let lineIndex = 0;
+        let seqIndex = 0;
 
         speedRange.addEventListener('input', () => {
             speedVal.textContent = `${parseFloat(speedRange.value).toFixed(1)}x`;
@@ -529,11 +577,11 @@
             }
 
             reset(randomY = false) {
-                const themeObj = themes[config.theme] || themes.fullred;
+                const themeObj = themes[activeState.theme] || themes.fullred;
                 this.x = Math.random() * width;
                 this.y = randomY ? Math.random() * height : -25 - Math.random() * 60;
                 this.size = (8 + Math.random() * 8.5) * scaleFactor;
-                this.vy = (1.1 + Math.random() * 1.4) * scaleFactor * Math.max(0.85, config.speed * 0.75);
+                this.vy = (1.1 + Math.random() * 1.4) * scaleFactor * Math.max(0.85, activeState.speed * 0.75);
                 this.vxDrift = (Math.random() - 0.5) * 0.8;
                 this.swayFreq = 0.0015 + Math.random() * 0.002;
                 this.phase = Math.random() * Math.PI * 2;
@@ -591,58 +639,60 @@
 
         function initFlowers() {
             flowers = [];
-            if (config.flowers === "off") return;
+            if (activeState.flowers === "off") return;
             const count = Math.min(34, Math.max(18, Math.round(width / 28)));
             for (let i = 0; i < count; i++) {
                 flowers.push(new FallingFlower(true));
             }
         }
 
-        function restartAnimation() {
-            const rawLines = linesInput.value
-                .split('\n')
-                .map(s => s.trim())
-                .filter(Boolean);
-
-            config.lines = rawLines.length ? rawLines : ["Miss Saima"];
-            config.shape = shapeSelect.value;
-            config.theme = themeSelect.value;
-            config.font = fontSelect.value;
-            config.emoji = (emojiInput.value || "🧸").trim();
-            config.flowers = flowersSelect.value;
-            config.speed = parseFloat(speedRange.value) || 1.6;
-            config.intervalSec = Math.max(0.85, 2.8 / config.speed);
+        function restartWithFormSettings() {
+            const updatedCfg = {
+                ...SHARED_CONFIG,
+                phrase: phraseInput.value.trim() || SHARED_CONFIG.phrase,
+                shape: shapeSelect.value,
+                theme: themeSelect.value,
+                font: fontSelect.value,
+                emoji: (emojiInput.value || SHARED_CONFIG.emoji).trim(),
+                flowers: flowersSelect.value,
+                speed: parseFloat(speedRange.value) || SHARED_CONFIG.speed
+            };
 
             items = [];
             sparkles = [];
-            lineIndex = 0;
-            lastSpawnTime = performance.now() - config.intervalSec * 1000;
-            initFlowers();
+            seqIndex = 0;
+            applySharedConfigToAll(updatedCfg);
+            lastSpawnTime = performance.now() - activeState.intervalSec * 1000;
             isRunning = true;
             panel.classList.remove('open');
         }
 
-        applyBtn.addEventListener('click', restartAnimation);
+        applyBtn.addEventListener('click', restartWithFormSettings);
 
         startBtn.addEventListener('click', () => {
             startOverlay.style.opacity = '0';
             setTimeout(() => {
                 startOverlay.style.display = 'none';
             }, 400);
-            restartAnimation();
+            items = [];
+            sparkles = [];
+            seqIndex = 0;
+            applySharedConfigToAll(SHARED_CONFIG);
+            lastSpawnTime = performance.now() - activeState.intervalSec * 1000;
+            isRunning = true;
             requestAnimationFrame(loop);
         });
 
         class Sparkle {
             constructor(x, y, palette) {
-                this.x = x + (Math.random() - 0.5) * 150 * scaleFactor;
-                this.y = y + (Math.random() - 0.5) * 120 * scaleFactor;
-                this.vx = (Math.random() - 0.5) * 2.1 * config.speed;
-                this.vy = -(Math.random() * 2.2 + 0.8) * config.speed;
+                this.x = x + (Math.random() - 0.5) * 140 * scaleFactor;
+                this.y = y + (Math.random() - 0.5) * 110 * scaleFactor;
+                this.vx = (Math.random() - 0.5) * 2.0 * activeState.speed;
+                this.vy = -(Math.random() * 2.1 + 0.8) * activeState.speed;
                 this.r = (Math.random() * 2.8 + 1.4) * scaleFactor;
                 this.color = palette[Math.floor(Math.random() * palette.length)];
                 this.alpha = 1;
-                this.decay = (Math.random() * 0.016 + 0.009) * Math.max(0.8, config.speed * 0.75);
+                this.decay = (Math.random() * 0.016 + 0.009) * Math.max(0.8, activeState.speed * 0.75);
             }
             update() {
                 this.x += this.vx;
@@ -661,7 +711,6 @@
             }
         }
 
-        // Ultra-smooth 120-step HD heart curve
         function traceHeartPath(ctx, cx, cy, s) {
             ctx.beginPath();
             const steps = 120;
@@ -678,26 +727,35 @@
         }
 
         class FloatingItem {
-            constructor(text) {
-                this.fullText = text;
+            constructor(wordOrLine, slotIndex = 0, totalSlots = 1) {
+                this.fullText = wordOrLine;
                 this.typedText = "";
                 this.charIdx = 0;
                 this.lastType = performance.now();
-                this.typeDelay = Math.max(24, Math.round(62 / config.speed));
+                this.typeDelay = Math.max(24, Math.round(58 / activeState.speed));
 
-                const margin = Math.min(140 * scaleFactor, width * 0.22);
-                const minX = margin;
-                const maxX = Math.max(margin + 20, width - margin);
-                this.x = minX + Math.random() * (maxX - minX);
-                this.y = height + 130 * scaleFactor;
-                this.vy = (2.1 + Math.random() * 0.55) * scaleFactor * config.speed;
-                this.phase = Math.random() * Math.PI * 2;
-                this.baseSize = 114 * scaleFactor;
+                this.shape = activeState.shape;
+                this.theme = activeState.theme;
+                this.font = activeState.font;
+                this.emoji = activeState.emoji;
+
+                // Gentle staggered horizontal position so words read cleanly in sequence
+                const margin = Math.min(130 * scaleFactor, width * 0.2);
+                const usableW = Math.max(40, width - margin * 2);
+                const slotRatio = totalSlots > 1 ? (slotIndex / (totalSlots - 1)) : 0.5;
+                const centerBias = margin + usableW * (0.2 + slotRatio * 0.6);
+                const jitter = (Math.random() - 0.5) * Math.min(70 * scaleFactor, usableW * 0.25);
+                this.x = Math.max(margin, Math.min(width - margin, centerBias + jitter));
+
+                this.y = height + 125 * scaleFactor;
+                this.vy = (2.15 + Math.random() * 0.45) * scaleFactor * activeState.speed;
+                this.phase = slotIndex * 0.9 + Math.random() * 0.6;
+                this.baseSize = 112 * scaleFactor;
             }
 
             update(now, palette) {
                 this.y -= this.vy;
-                this.x += Math.sin(now * 0.0028 * config.speed + this.phase) * 0.75 * scaleFactor;
+                this.x += Math.sin(now * 0.0028 * activeState.speed + this.phase) * 0.7 * scaleFactor;
 
                 const pulse = 1 + Math.sin(now * 0.007 + this.phase) * 0.04;
                 this.size = this.baseSize * pulse;
@@ -717,7 +775,6 @@
                 const s = this.size;
                 ctx.save();
 
-                // Crisp controlled shadow (no muddy outer blur)
                 ctx.shadowBlur = 12;
                 ctx.shadowColor = themeObj.glow;
 
@@ -734,17 +791,15 @@
                 grad.addColorStop(1, themeObj.dark);
                 ctx.fillStyle = grad;
 
-                if (config.shape === "heart") {
+                if (this.shape === "heart") {
                     traceHeartPath(ctx, this.x, this.y, s);
                     ctx.fill();
 
-                    // Sharp crisp outer rim for HD edge definition
                     ctx.shadowBlur = 0;
                     ctx.strokeStyle = themeObj.border;
                     ctx.lineWidth = Math.max(1.8, 2.2 * scaleFactor);
                     ctx.stroke();
 
-                    // Clean glossy highlight on upper-left lobe
                     ctx.save();
                     ctx.clip();
                     ctx.fillStyle = themeObj.highlight;
@@ -760,7 +815,7 @@
                     );
                     ctx.fill();
                     ctx.restore();
-                } else if (config.shape === "bear") {
+                } else if (this.shape === "bear") {
                     ctx.translate(this.x, this.y);
                     ctx.beginPath();
                     ctx.arc(-s * 0.68, -s * 0.62, s * 0.34, 0, Math.PI * 2);
@@ -791,7 +846,7 @@
                     ctx.beginPath();
                     ctx.ellipse(0, -s * 0.12, s * 0.13, s * 0.09, 0, 0, Math.PI * 2);
                     ctx.fill();
-                } else if (config.shape === "star") {
+                } else if (this.shape === "star") {
                     ctx.translate(this.x, this.y);
                     const spikes = 5;
                     const outerR = s * 1.05;
@@ -811,7 +866,7 @@
                     ctx.strokeStyle = themeObj.border;
                     ctx.lineWidth = 2 * scaleFactor;
                     ctx.stroke();
-                } else if (config.shape === "circle") {
+                } else if (this.shape === "circle") {
                     ctx.beginPath();
                     ctx.arc(this.x, this.y, s * 0.92, 0, Math.PI * 2);
                     ctx.fill();
@@ -819,11 +874,11 @@
                     ctx.strokeStyle = themeObj.border;
                     ctx.lineWidth = 2 * scaleFactor;
                     ctx.stroke();
-                } else if (config.shape === "emoji") {
-                    ctx.font = `${Math.round(s * 1.45)}px ${config.font}`;
+                } else if (this.shape === "emoji") {
+                    ctx.font = `${Math.round(s * 1.45)}px ${this.font}`;
                     ctx.textAlign = "center";
                     ctx.textBaseline = "middle";
-                    ctx.fillText(config.emoji, this.x, this.y - s * 0.05);
+                    ctx.fillText(this.emoji, this.x, this.y - s * 0.05);
                 }
 
                 ctx.restore();
@@ -831,13 +886,14 @@
 
             drawText() {
                 const s = this.size;
-                const textYOffset = config.shape === "bear" ? s * 0.34 : s * 0.08;
-                let fontSize = Math.round(18 * scaleFactor);
-                if (this.fullText.length > 26) fontSize = Math.round(14 * scaleFactor);
-                else if (this.fullText.length > 18) fontSize = Math.round(16 * scaleFactor);
+                const textYOffset = this.shape === "bear" ? s * 0.34 : s * 0.08;
+                let fontSize = Math.round(22 * scaleFactor);
+                if (this.fullText.length <= 2) fontSize = Math.round(28 * scaleFactor);
+                else if (this.fullText.length > 14) fontSize = Math.round(15 * scaleFactor);
+                else if (this.fullText.length > 8) fontSize = Math.round(18 * scaleFactor);
 
                 ctx.save();
-                ctx.font = `700 ${fontSize}px ${config.font}`;
+                ctx.font = `800 ${fontSize}px ${this.font}`;
                 ctx.fillStyle = "#ffffff";
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
@@ -859,7 +915,7 @@
                 }
                 lines.push(cur);
 
-                const lineH = fontSize * 1.25;
+                const lineH = fontSize * 1.22;
                 const startY = this.y + textYOffset - ((lines.length - 1) * lineH) / 2;
                 lines.forEach((ln, idx) => {
                     ctx.fillText(ln, this.x, startY + idx * lineH);
@@ -875,22 +931,30 @@
 
         function loop(now) {
             if (!isRunning) return;
-            const themeObj = themes[config.theme] || themes.fullred;
+            const themeObj = themes[activeState.theme] || themes.fullred;
 
             ctx.fillStyle = themeObj.bg;
             ctx.fillRect(0, 0, width, height);
 
-            if (config.flowers !== "off") {
+            if (activeState.flowers !== "off") {
                 for (let i = 0; i < flowers.length; i++) {
                     flowers[i].update(now);
                     flowers[i].draw();
                 }
             }
 
-            if (now - lastSpawnTime >= config.intervalSec * 1000) {
-                items.push(new FloatingItem(config.lines[lineIndex]));
-                lineIndex = (lineIndex + 1) % config.lines.length;
-                lastSpawnTime = now;
+            const seq = activeState.sequence;
+            if (seq.length > 0 && now - lastSpawnTime >= activeState.intervalSec * 1000) {
+                if (seqIndex < seq.length) {
+                    items.push(new FloatingItem(seq[seqIndex], seqIndex, seq.length));
+                    seqIndex++;
+                    lastSpawnTime = now;
+                } else if (activeState.repeatLoop) {
+                    seqIndex = 0;
+                    items.push(new FloatingItem(seq[seqIndex], seqIndex, seq.length));
+                    seqIndex++;
+                    lastSpawnTime = now;
+                }
             }
 
             for (let i = sparkles.length - 1; i >= 0; i--) {
